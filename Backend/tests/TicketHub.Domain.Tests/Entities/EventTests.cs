@@ -114,48 +114,6 @@ public class EventTests
     }
 
     [Fact]
-    public void CreateEvent_WithTooLongName_ShouldThrowDomainException()
-    {
-        //Arrange
-        string name = "The European languages are members of the same family. Their separate existence is a myth. Europe uses the same vocabulary. The languages only differ in their grammar, their pronunciation and their most common words.";
-        DateTime start = new DateTime(2036, 12, 25, 18, 0, 0);
-        DateTime end = new DateTime(2036, 12, 25, 21, 0, 0);
-        string venueName = "Comique";
-        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
-        int capacity = 300;
-        string timeZoneId = "Europe/Paris";
-        var venue = Venue.CreateVenue(venueName, address, capacity, timeZoneId);
-        Category category = Category.Theatre;
-        string description = "Some description";
-
-        //Act & Assert
-        var exception = Assert.Throws<DomainException>(() => 
-        Event.CreateEvent(name, start, end, venue, category, description));
-        Assert.Equal("Name has to be between 3 and 200 characters.", exception.Message);
-    }
-
-    [Fact]
-    public void CreateEvent_WithTooShortName_ShouldThrowDomainException()
-    {
-        //Arrange
-        string name = "a";
-        DateTime start = new DateTime(2036, 12, 25, 18, 0, 0);
-        DateTime end = new DateTime(2036, 12, 25, 21, 0, 0);
-        string venueName = "Comique";
-        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
-        int capacity = 300;
-        string timeZoneId = "Europe/Paris";
-        var venue = Venue.CreateVenue(venueName, address, capacity, timeZoneId);
-        Category category = Category.Theatre;
-        string description = "Some description";
-
-        //Act & Assert
-        var exception = Assert.Throws<DomainException>(() => 
-        Event.CreateEvent(name, start, end, venue, category, description));
-        Assert.Equal("Name has to be between 3 and 200 characters.", exception.Message);
-    }
-
-    [Fact]
     public void CreateEvent_WithStartDateAndEndDateAreSame_ShouldThrowDomainException()
     {
         //Arrange
@@ -174,6 +132,100 @@ public class EventTests
         var exception = Assert.Throws<DomainException>(() => 
         Event.CreateEvent(name, start, end, venue, category, description));
         Assert.Equal("End date has to be after start date", exception.Message);
+    }
+
+    [Fact]
+    public void CreateEvent_WithStartInDstGap_ShouldThrowDomainException()
+    {
+        // Arrange
+        DateTime start = new DateTime(2037, 3, 29, 2, 30, 0); // ne postoji u Parizu
+        DateTime end = new DateTime(2037, 3, 29, 5, 0, 0);
+        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
+        var venue = Venue.CreateVenue("Comique", address, 300, "Europe/Paris");
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            Event.CreateEvent("Moulin Rouge", start, end, venue, Category.Theatre));
+
+        Assert.Equal("Date is not valid", exception.Message);
+    }
+
+    [Fact]
+    public void CreateEvent_WithEndInDstGap_ShouldThrowDomainException()
+    {
+        // Arrange
+        DateTime start = new DateTime(2037, 3, 29, 1, 0, 0); 
+        DateTime end = new DateTime(2037, 3, 29, 2, 30, 0);
+        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
+        var venue = Venue.CreateVenue("Comique", address, 300, "Europe/Paris");
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            Event.CreateEvent("Moulin Rouge", start, end, venue, Category.Theatre));
+
+        Assert.Equal("Date is not valid", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Local)]
+    public void CreateEvent_WithStartNotUnspecifiedKind_ShouldThrowDomainException(DateTimeKind kind)
+    {
+        // Arrange
+        DateTime start = new DateTime(2032, 3, 29, 18, 0, 0, kind); 
+        DateTime end = new DateTime(2032, 3, 29, 20, 30, 0);
+        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
+        var venue = Venue.CreateVenue("Comique", address, 300, "Europe/Paris");
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            Event.CreateEvent("Moulin Rouge", start, end, venue, Category.Theatre));
+
+        Assert.Equal("Dates must be local venue time without a time zone.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(201)]
+    public void CreateEvent_WithNameLengthOutOfRange_ShouldThrowDomainException(int length)
+    {
+        string name = new string('a', length);
+        DateTime start = new DateTime(2036, 12, 25, 18, 0, 0);
+        DateTime end = new DateTime(2036, 12, 25, 19, 0, 0);
+        string venueName = "Comique";
+        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
+        int capacity = 300;
+        string timeZoneId = "Europe/Paris";
+        var venue = Venue.CreateVenue(venueName, address, capacity, timeZoneId);
+        Category category = Category.Theatre;
+        string description = "Some description";
+
+        var exception = Assert.Throws<DomainException>(() => 
+        Event.CreateEvent(name, start, end, venue, category, description));
+        Assert.Equal("Name has to be between 3 and 200 characters.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(200)]
+    public void CreateEvent_WithNameLengthAtBoundary_ShouldCreateEvent(int length)
+    {
+        string name = new string('a', length);
+        DateTime start = new DateTime(2036, 12, 25, 18, 0, 0);
+        DateTime end = new DateTime(2036, 12, 25, 19, 0, 0);
+        string venueName = "Comique";
+        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
+        int capacity = 300;
+        string timeZoneId = "Europe/Paris";
+        var venue = Venue.CreateVenue(venueName, address, capacity, timeZoneId);
+        Category category = Category.Theatre;
+        string description = "Some description";
+
+         //Act
+        var newEvent = Event.CreateEvent(name, start, end, venue, category, description);
+
+        //Assert
+        Assert.Equal(name, newEvent.Name);
     }
 
     [Fact]

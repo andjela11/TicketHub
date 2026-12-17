@@ -40,22 +40,6 @@ public class VenueTests
     }
 
     [Fact]
-    public void CreateVenue_WithShortName_ShouldThrowDomainException()
-    {
-        //Arange
-        string name = "Co";
-        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
-        int capacity = 300;
-        string timeZoneId = "Europe/Paris";
-
-        //Act & Assert
-        var exception = Assert.Throws<DomainException>(() => 
-        Venue.CreateVenue(name, address, capacity, timeZoneId));
-        Assert.Equal("Name has to be between 3 and 200 characters.", exception.Message);
-        
-    }
-
-    [Fact]
     public void CreateVenue_WithEmptyTimeZone_ShouldThrowDomainException()
     {
         //Arange
@@ -99,5 +83,58 @@ public class VenueTests
         var exception = Assert.Throws<DomainException>(() => 
         Venue.CreateVenue(name, address, capacity, timeZoneId));
         Assert.Equal("Time zone is not valid.", exception.Message);
+    }
+    
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+
+    public void CreateVenue_WithEmptyName_ShouldThrowDomainException(string name)
+    {
+        //Arrange
+        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
+        int capacity = 300;
+        string timeZoneId = "Europe/Paris";
+
+        //Act & Assert
+        var exception = Assert.Throws<DomainException>(() => 
+        Venue.CreateVenue(name, address, capacity, timeZoneId));
+        Assert.Equal("Name can not be empty.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(201)]
+    public void CreateVenue_WithNameLengthOutOfRange_ShouldThrowDomainException(int length)
+    {
+        //Arrange
+        string name = new string('a', length);
+        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
+        int capacity = 300;
+        string timeZoneId = "Europe/Paris";
+
+        //Act & Assert
+        var exception = Assert.Throws<DomainException>(() => 
+        Venue.CreateVenue(name, address, capacity, timeZoneId));
+        Assert.Equal("Name has to be between 3 and 200 characters.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(200)]
+    public void CreateVenue_WithNameLengthAtBoundary_ShouldCreateVenue(int length)
+    {
+        //Arrange
+        string name = new string('a', length);
+        Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
+        int capacity = 300;
+        string timeZoneId = "Europe/Paris";
+
+         //Act
+        var newVenue = Venue.CreateVenue(name, address, capacity, timeZoneId);
+
+        //Assert
+        Assert.Equal(name, newVenue.Name);
     }
 }

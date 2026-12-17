@@ -72,14 +72,14 @@ public class Event
 
     private static void EventTimeValidation(DateTime startDate, DateTime endDate, TimeZoneInfo timeZoneInfo)
     {
-        if(timeZoneInfo.IsInvalidTime(startDate) || timeZoneInfo.IsInvalidTime(endDate))
-        {
-            throw new DomainException("Date is not valid");
-        }
-
         if (startDate.Kind != DateTimeKind.Unspecified || endDate.Kind != DateTimeKind.Unspecified)
         {
             throw new DomainException("Dates must be local venue time without a time zone.");
+        }
+        
+        if(timeZoneInfo.IsInvalidTime(startDate) || timeZoneInfo.IsInvalidTime(endDate))
+        {
+            throw new DomainException("Date is not valid");
         }
 
         var startUtc = TimeZoneInfo.ConvertTimeToUtc(startDate, timeZoneInfo);
