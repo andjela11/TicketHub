@@ -90,7 +90,7 @@ public class VenueTests
     [InlineData("")]
     [InlineData(" ")]
 
-    public void CreateVenue_WithEmptyName_ShouldThrowDomainException(string name)
+    public void CreateVenue_WithEmptyName_ShouldThrowDomainException(string? name)
     {
         //Arrange
         Address address = Address.CreateAddress("1 Place Boieldieu", "Paris", "75002", "France");
@@ -99,7 +99,7 @@ public class VenueTests
 
         //Act & Assert
         var exception = Assert.Throws<DomainException>(() => 
-        Venue.CreateVenue(name, address, capacity, timeZoneId));
+        Venue.CreateVenue(name!, address, capacity, timeZoneId));
         Assert.Equal("Name can not be empty.", exception.Message);
     }
 
