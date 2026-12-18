@@ -17,7 +17,7 @@ public class Venue
         TimeZoneId = timeZoneId;
     }
 
-    public static Venue CreateVenue(string name, Address address, int capacity, string timeZoneId)
+    public static Venue Create(string name, Address address, int capacity, string timeZoneId)
     {
         if (string.IsNullOrWhiteSpace(name))
         {

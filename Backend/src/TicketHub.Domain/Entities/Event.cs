@@ -12,22 +12,22 @@ public class Event
     public DateTime EndDate { get; private set; } 
     public int VenueId { get; private set; }
     public Venue? Venue { get; private set; }
-    public EventStatus EventStatus { get; private set; }
+    public EventStatus Status { get; private set; }
     
     private Event(string name, DateTime startDate, DateTime endDate,
-    int venueId, Category category, EventStatus eventStatus, string? description)
+    int venueId, Category category, EventStatus status, string? description)
     {
         Name = name;
         StartDate = startDate;
         EndDate = endDate;
         VenueId = venueId;
         Category = category;
-        EventStatus = eventStatus;
+        Status = status;
         Description = description ?? string.Empty;
     }
 
-    public static Event CreateEvent(string name, DateTime startDate, DateTime endDate,
-    Venue venue, Category category, string? description = null)
+    public static Event Create(string name, DateTime startDate, DateTime endDate,
+    Venue venue, Category category, TimeProvider timeProvider, string? description = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -45,45 +45,45 @@ public class Event
             throw new DomainException("Venue is not valid");
         }
 
-        EventTimeValidation(startDate, endDate, TimeZoneInfo.FindSystemTimeZoneById(venue.TimeZoneId));
+        EventTimeValidation(startDate, endDate, TimeZoneInfo.FindSystemTimeZoneById(venue.TimeZoneId), timeProvider);
 
         return new Event(name, startDate, endDate, venue.Id, category, EventStatus.Draft, description);
     }
 
     public void Publish()
     {
-        if(EventStatus != EventStatus.Draft)
+        if(Status != EventStatus.Draft)
         {
             throw new DomainException("Event cannot be published");
         }
 
-        EventStatus = EventStatus.Published;
+        Status = EventStatus.Published;
     }
 
     public void Cancel()
     {
-        if(EventStatus != EventStatus.Draft && EventStatus != EventStatus.Published)
+        if(Status != EventStatus.Draft && Status != EventStatus.Published)
         {
             throw new DomainException("Event cannot be canceled");
         }
 
-        EventStatus = EventStatus.Cancelled;
+        Status = EventStatus.Cancelled;
     }
 
-    private static void EventTimeValidation(DateTime startDate, DateTime endDate, TimeZoneInfo timeZoneInfo)
+    private static void EventTimeValidation(DateTime startDate, DateTime endDate, TimeZoneInfo timeZoneInfo, TimeProvider timeProvider)
     {
         if (startDate.Kind != DateTimeKind.Unspecified || endDate.Kind != DateTimeKind.Unspecified)
         {
             throw new DomainException("Dates must be local venue time without a time zone.");
         }
-        
+
         if(timeZoneInfo.IsInvalidTime(startDate) || timeZoneInfo.IsInvalidTime(endDate))
         {
             throw new DomainException("Date is not valid");
         }
 
         var startUtc = TimeZoneInfo.ConvertTimeToUtc(startDate, timeZoneInfo);
-        if(startUtc <= DateTime.UtcNow)
+        if(startUtc <= timeProvider.GetUtcNow().UtcDateTime)
         {
             throw new DomainException("Date has to be in the future");
         }

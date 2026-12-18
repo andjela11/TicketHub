@@ -19,7 +19,7 @@ public record Address
         Country = country;
     }
 
-    public static Address CreateAddress(string streetName, string city, string postalCode, string country)
+    public static Address Create(string streetName, string city, string postalCode, string country)
     {
         if (string.IsNullOrWhiteSpace(streetName))
         {
